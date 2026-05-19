@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AC Pilot — Scorecard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root {
+    --navy: #0B2545;
+    --navy-soft: #1A3A5C;
+    --teal: #1A8FA8;
+    --teal-soft: #4FB3C7;
+    --gold: #C8962E;
+    --gold-soft: #E5B85A;
+    --cream: #FAF8F4;
+    --cream-warm: #F5F0E6;
+    --beige: #E8E2D5;
+    --slate: #94A3B8;
+    --ink: #1A2238;
+    --muted: #6B7280;
+    --red: #B7472A;
+  }
+  body {
+    background: var(--cream);
+    color: var(--ink);
+    font-family: 'Instrument Sans', system-ui, sans-serif;
+    font-feature-settings: 'ss01', 'ss02';
+    -webkit-font-smoothing: antialiased;
+  }
+  .serif { font-family: 'Instrument Serif', Georgia, serif; }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  .hero-num {
+    font-family: 'Instrument Serif', serif;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 0.95;
+  }
+  .card {
+    background: white;
+    border: 1px solid var(--beige);
+    border-radius: 4px;
+  }
+  .card-warm {
+    background: var(--cream-warm);
+    border: 1px solid var(--beige);
+    border-radius: 4px;
+  }
+  .navy-card {
+    background: var(--navy);
+    color: white;
+    border-radius: 4px;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .pill-positive { background: rgba(26,143,168,0.1); color: var(--teal); border: 1px solid rgba(26,143,168,0.2); }
+  .pill-warning { background: rgba(200,150,46,0.1); color: var(--gold); border: 1px solid rgba(200,150,46,0.25); }
+  .pill-negative { background: rgba(183,71,42,0.08); color: var(--red); border: 1px solid rgba(183,71,42,0.15); }
+  .divider-rule {
+    height: 1px;
+    background: linear-gradient(to right, var(--beige), var(--beige) 60%, transparent);
+  }
+  .label-small {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .section-eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .grain {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.025;
+    z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' /%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' /%3E%3C/svg%3E");
+  }
+  /* Tooltips */
+  .tip-trigger {
+    position: relative;
+    cursor: help;
+    border-bottom: 1px dotted rgba(107,114,128,0.4);
+  }
+  .tip-trigger .tip-bubble {
+    display: none;
+    position: absolute;
+    z-index: 50;
+    left: 0;
+    top: calc(100% + 6px);
+    width: 260px;
+    padding: 10px 12px;
+    background: white;
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    line-height: 1.5;
+    border-radius: 6px;
+    border: 1px solid var(--beige);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .tip-trigger:hover .tip-bubble {
+    display: block;
+  }
+  /* Navy card variant — dark tooltip */
+  .navy-card .tip-trigger .tip-bubble {
+    background: var(--navy-soft);
+    color: rgba(255,255,255,0.9);
+    border-color: rgba(255,255,255,0.1);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+  }
+  /* Right-aligned cards: flip tooltip to avoid overflow */
+  .tip-right .tip-bubble {
+    left: auto;
+    right: 0;
+  }
+  /* Collapsible sections */
+  .collapse-toggle {
+    cursor: pointer;
+    user-select: none;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .collapse-toggle:hover .collapse-arrow {
+    color: var(--teal);
+  }
+  .collapse-arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    font-size: 12px;
+    color: var(--slate);
+    transition: transform 0.2s ease, color 0.15s;
+    flex-shrink: 0;
+    position: relative;
+    top: -1px;
+  }
+  .collapse-arrow.collapsed {
+    transform: rotate(-90deg);
+  }
+  .collapse-body {
+    overflow: hidden;
+    transition: max-height 0.3s ease, opacity 0.2s ease;
+    max-height: 5000px;
+    opacity: 1;
+  }
+  .collapse-body.collapsed {
+    max-height: 0;
+    opacity: 0;
+  }
+  @media print {
+    body { background: white; }
+    .no-print { display: none !important; }
+    .card, .card-warm, .navy-card { break-inside: avoid; }
+    .tip-bubble { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="grain"></div>
+<div class="relative" style="z-index:1;">
+
+  <!-- TOP BAR -->
+  <header class="border-b" style="border-color: var(--beige); background: white;">
+    <div class="max-w-7xl mx-auto px-8 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-4">
+        <div class="w-8 h-8 rounded-sm flex items-center justify-center" style="background: var(--navy);">
+          <span class="serif text-white text-lg italic">P</span>
+        </div>
+        <div>
+          <div class="label-small">Pompa Program &middot; Sales Ops</div>
+          <div class="text-sm font-medium" style="color: var(--navy);">AC Pilot &mdash; Scorecard</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-3 no-print">
+        <span class="text-xs" style="color: var(--muted);">Prepared for: COO Review</span>
+        <button onclick="window.print()" class="px-4 py-2 text-xs font-medium rounded-sm transition" style="background: var(--navy); color: white;" onmouseover="this.style.background='var(--navy-soft)'" onmouseout="this.style.background='var(--navy)'">
+          Export PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-8 py-12">
+
+    <!-- HERO -->
+    <section class="mb-14">
+      <div class="flex items-end justify-between">
+        <div>
+          <div class="section-eyebrow mb-3">AC + Pod H Pilot &middot; Scorecard</div>
+          <h1 class="hero-num text-5xl leading-none" style="color: var(--navy);">
+            Pod H is <em style="color: var(--teal);">outperforming</em> the control pods<br/>across major metrics.
+          </h1>
+        </div>
+        <div class="text-right flex-shrink-0 ml-8">
+          <div class="text-xs" style="color: var(--muted);">
+            <div>Pilot: <span class="mono">May 4 &ndash; May 17, 2026</span></div>
+            <div>Baseline: <span class="mono">Jan 1 &ndash; Mar 31, 2026</span></div>
+            <div class="mt-1">2 pilot weeks &middot; 13 baseline weeks</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- POD H vs A/C: FEATURED CARDS -->
+    <section class="mb-16">
+      <div class="flex items-baseline justify-between mb-6">
+        <div>
+          <div class="section-eyebrow mb-2">Pod H vs Pods A/C</div>
+          <div class="collapse-toggle" onclick="toggleSection('section-pod-comparison')">
+            <span class="collapse-arrow" id="arrow-section-pod-comparison">&#9660;</span>
+            <h2 class="serif text-3xl" style="color: var(--navy);">Pilot period averages
+              <span class="tip-trigger text-sm font-normal" style="font-family: 'Instrument Sans'; color: var(--muted);">
+                &nbsp;&#9432;
+                <span class="tip-bubble" style="font-family: 'Instrument Sans';">Averages for Pod H (Jon&rsquo;s team, 21&ndash;23 HAs with AC support) vs Pods A/C (Joel + Kat, 42&ndash;44 HAs, no AC support). The &ldquo;gap&rdquo; shows how much Pod H leads. The &ldquo;baseline&rdquo; shows this same gap before the pilot started &mdash; the difference tells you what ACs changed.</span>
+              </span>
+            </h2>
+          </div>
+        </div>
+        <div class="flex items-center gap-4 text-xs" style="color: var(--muted);">
+          <div class="flex items-center gap-2">
+            <span class="inline-block w-3 h-3 rounded-sm" style="background: var(--teal);"></span>
+            Pod H (treatment)
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="inline-block w-3 h-3 rounded-sm" style="background: var(--slate);"></span>
+            Pods A/C (control)
+          </div>
+        </div>
+      </div>
+
+      <div id="section-pod-comparison" class="collapse-body">
+      <div class="grid grid-cols-4 gap-4">
+
+        <!-- Card 1: Show Rate -->
+        <div class="card p-6">
+          <div class="label-small mb-4 tip-trigger">Show Rate
+            <div class="tip-bubble">Connected calls &divide; Bookings. This is THE metric that proves ACs work. ACs proactively confirm, warm up, and reschedule bookings &mdash; if the gap widens during pilot weeks, AC support is directly improving show rates.</div>
+          </div>
+          <div class="flex items-end gap-3 mb-3">
+            <div>
+              <div class="hero-num text-4xl" style="color: var(--teal);">52.3<span class="text-lg" style="color: var(--muted);">%</span></div>
+              <div class="text-xs mt-1" style="color: var(--teal);">Pod H</div>
+            </div>
+            <div class="text-center px-2">
+              <div class="text-xs" style="color: var(--muted);">vs</div>
+            </div>
+            <div>
+              <div class="hero-num text-4xl" style="color: var(--slate);">43.3<span class="text-lg" style="color: var(--muted);">%</span></div>
+              <div class="text-xs mt-1" style="color: var(--slate);">A/C</div>
+            </div>
+          </div>
+          <div class="divider-rule mb-3"></div>
+          <div class="flex items-center justify-between">
+            <span class="pill pill-positive">&#9650; +9.0pp gap</span>
+            <span class="text-xs" style="color: var(--muted);">baseline: +3.6pp</span>
+          </div>
+        </div>
+
+        <!-- Card 2: Show-to-Close -->
+        <div class="card p-6">
+          <div class="label-small mb-4 tip-trigger">Show-to-Close
+            <div class="tip-bubble">Closes &divide; Connected calls. ACs ensure the NTA is complete before the call, get the spouse on the line, share testimonials, and edify the HA &mdash; so the prospect arrives warmed up and ready. Better pre-call prep means higher close rates.</div>
+          </div>
+          <div class="flex items-end gap-3 mb-3">
+            <div>
+              <div class="hero-num text-4xl" style="color: var(--teal);">21.9<span class="text-lg" style="color: var(--muted);">%</span></div>
+              <div class="text-xs mt-1" style="color: var(--teal);">Pod H</div>
+            </div>
+            <div class="text-center px-2">
+              <div class="text-xs" style="color: var(--muted);">vs</div>
+            </div>
+            <div>
+              <div class="hero-num text-4xl" style="color: var(--slate);">21.1<span class="text-lg" style="color: var(--muted);">%</span></div>
+              <div class="text-xs mt-1" style="color: var(--slate);">A/C</div>
+            </div>
+          </div>
+          <div class="divider-rule mb-3"></div>
+          <div class="flex items-center justify-between">
+            <span class="pill pill-positive">&#9650; +0.8pp lift</span>
+            <span class="text-xs" style="color: var(--muted);">baseline: &minus;2.2pp</span>
+          </div>
+        </div>
+
+        <!-- Card 3: Closes/HA -->
+        <div class="card p-6">
+          <div class="label-small mb-4 tip-trigger">Closes / HA
+            <div class="tip-bubble">Total closes &divide; number of HAs. The net result of better show rates: if more people show up prepared, each HA closes more deals per week. This is what directly drives revenue.</div>
+          </div>
+          <div class="flex items-end gap-3 mb-3">
+            <div>
+              <div class="hero-num text-4xl" style="color: var(--teal);">2.19</div>
+              <div class="text-xs mt-1" style="color: var(--teal);">Pod H</div>
+            </div>
+            <div class="text-center px-2">
+              <div class="text-xs" style="color: var(--muted);">vs</div>
+            </div>
+            <div>
+              <div class="hero-num text-4xl" style="color: var(--slate);">1.83</div>
+              <div class="text-xs mt-1" style="color: var(--slate);">A/C</div>
+            </div>
+          </div>
+          <div class="divider-rule mb-3"></div>
+          <div class="flex items-center justify-between">
+            <span class="pill pill-positive">&#9650; +0.35 / HA</span>
+            <span class="text-xs" style="color: var(--muted);">baseline: &minus;0.05</span>
+          </div>
+        </div>
+
+        <!-- Card 4: Rev/HA -->
+        <div class="card p-6" style="background: linear-gradient(135deg, var(--cream-warm) 0%, white 100%);">
+          <div class="label-small mb-4 tip-trigger tip-right">Revenue / HA
+            <div class="tip-bubble">Total revenue &divide; number of HAs. The ultimate productivity metric &mdash; how many dollars each rep generates per week. Combines show rate, close rate, and deal size into one number.</div>
+          </div>
+          <div class="flex items-end gap-3 mb-3">
+            <div>
+              <div class="hero-num text-3xl" style="color: var(--teal);">$29,986</div>
+              <div class="text-xs mt-1" style="color: var(--teal);">Pod H</div>
+            </div>
+            <div class="text-center px-2">
+              <div class="text-xs" style="color: var(--muted);">vs</div>
+            </div>
+            <div>
+              <div class="hero-num text-3xl" style="color: var(--slate);">$22,242</div>
+              <div class="text-xs mt-1" style="color: var(--slate);">A/C</div>
+            </div>
+          </div>
+          <div class="divider-rule mb-3"></div>
+          <div class="flex items-center justify-between">
+            <span class="pill pill-positive">&#9650; +$7,743</span>
+            <span class="text-xs" style="color: var(--muted);">baseline: +$357</span>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="mt-3 flex items-center gap-2 text-xs" style="color: var(--muted);">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5" stroke="currentColor"/><path d="M6 4v3M6 8v0" stroke="currentColor" stroke-linecap="round"/></svg>
+        2 weeks of pilot data (May 4&ndash;17) vs 13-week baseline (Jan 1&ndash;Mar 31). Numbers are directional.
+      </div>
+      </div><!-- /collapse-body -->
+    </section>
+
+    <!-- BASELINE vs PILOT COMPARISON -->
+    <section class="mb-16">
+      <div class="flex items-baseline justify-between mb-6">
+        <div>
+          <div class="section-eyebrow mb-2">Baseline vs Pilot Comparison</div>
+          <div class="collapse-toggle" onclick="toggleSection('section-baseline-pilot')">
+            <span class="collapse-arrow" id="arrow-section-baseline-pilot">&#9660;</span>
+            <h2 class="serif text-3xl" style="color: var(--navy);">
+              How Pod H moved from baseline to pilot
+              <span class="tip-trigger text-sm font-normal" style="font-family: 'Instrument Sans'; color: var(--muted);">
+                &nbsp;&#9432;
+                <span class="tip-bubble" style="font-family: 'Instrument Sans';">Compares Pod H&rsquo;s own performance during the baseline period (Jan 1&ndash;Mar 31, 13 weeks) to the pilot period (May 4&ndash;17, 2 weeks). Positive change = metric improved. Pod A/C shown for context as the control group.</span>
+              </span>
+            </h2>
+          </div>
+        </div>
+      </div>
+
+      <div id="section-baseline-pilot" class="collapse-body">
+      <!-- AC Lift hero card -->
+      <div class="card p-6 mb-6" style="border-left: 4px solid var(--teal);">
+        <div class="flex items-start justify-between">
+          <div>
+            <div class="label-small mb-2 tip-trigger">AC Lift (Show Rate)
+              <div class="tip-bubble">Pod H show rate minus Pod A/C show rate. This is THE metric that proves ACs work &mdash; if the gap widens during pilot weeks compared to baseline, AC support is directly improving show rates beyond what would happen naturally.</div>
+            </div>
+            <div class="flex items-baseline gap-3">
+              <span class="hero-num text-5xl" style="color: var(--teal);">9.0<span class="text-2xl" style="color: var(--muted);">pp</span></span>
+              <div>
+                <div class="text-sm font-semibold" style="color: var(--teal);">+5.4pp</div>
+                <div class="text-xs" style="color: var(--muted);">(+153.0%)</div>
+              </div>
+            </div>
+            <div class="text-xs mt-2" style="color: var(--muted);">Pod H show rate vs Control gap &mdash; Baseline: 3.6pp</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- % Change bar chart label -->
+      <div class="card p-6 mb-6">
+        <div class="mb-4">
+          <div class="label-small mb-1">Baseline &rarr; Pilot: % Change</div>
+          <div class="text-xs" style="color: var(--muted);">How each metric moved from baseline to pilot period (positive = improved)</div>
+        </div>
+
+        <!-- Bar chart -->
+        <div class="space-y-4">
+          <!-- S2C -->
+          <div class="flex items-center gap-4">
+            <div class="w-28 text-xs text-right flex-shrink-0" style="color: var(--muted);">Show-to-Close</div>
+            <div class="flex-1 flex items-center gap-2">
+              <div class="flex-1 h-7 rounded-sm relative" style="background: rgba(232,226,213,0.3);">
+                <div class="absolute top-0 bottom-0 left-1/2 w-px" style="background: var(--beige);"></div>
+                <!-- Pod H: +16.9% -->
+                <div class="absolute top-0.5 h-3 rounded-sm" style="left: 50%; width: calc(16.9% * 1.5); background: var(--teal);"></div>
+                <!-- Pod A/C: +0.8% -->
+                <div class="absolute bottom-0.5 h-3 rounded-sm" style="left: 50%; width: calc(0.8% * 1.5); background: var(--slate);"></div>
+              </div>
+              <span class="mono text-xs w-14 text-right flex-shrink-0" style="color: var(--teal);">+16.9%</span>
+            </div>
+          </div>
+          <!-- Rev/HA -->
+          <div class="flex items-center gap-4">
+            <div class="w-28 text-xs text-right flex-shrink-0" style="color: var(--muted);">Rev/HA</div>
+            <div class="flex-1 flex items-center gap-2">
+              <div class="flex-1 h-7 rounded-sm relative" style="background: rgba(232,226,213,0.3);">
+                <div class="absolute top-0 bottom-0 left-1/2 w-px" style="background: var(--beige);"></div>
+                <!-- Pod H: +31.3% -->
+                <div class="absolute top-0.5 h-3 rounded-sm" style="left: 50%; width: calc(31.3% * 1.5); max-width: 50%; background: var(--teal);"></div>
+                <!-- Pod A/C: -1.1% -->
+                <div class="absolute bottom-0.5 h-3 rounded-sm" style="right: 50%; width: calc(1.1% * 1.5); background: var(--slate);"></div>
+              </div>
+              <span class="mono text-xs w-14 text-right flex-shrink-0" style="color: var(--teal);">+31.3%</span>
+            </div>
+          </div>
+          <!-- Closes/HA -->
+          <div class="flex items-center gap-4">
+            <div class="w-28 text-xs text-right flex-shrink-0" style="color: var(--muted);">Closes/HA</div>
+            <div class="flex-1 flex items-center gap-2">
+              <div class="flex-1 h-7 rounded-sm relative" style="background: rgba(232,226,213,0.3);">
+                <div class="absolute top-0 bottom-0 left-1/2 w-px" style="background: var(--beige);"></div>
+                <!-- Pod H: +27.4% -->
+                <div class="absolute top-0.5 h-3 rounded-sm" style="left: 50%; width: calc(27.4% * 1.5); max-width: 50%; background: var(--teal);"></div>
+                <!-- Pod A/C: +3.7% -->
+                <div class="absolute bottom-0.5 h-3 rounded-sm" style="left: 50%; width: calc(3.7% * 1.5); background: var(--slate);"></div>
+              </div>
+              <span class="mono text-xs w-14 text-right flex-shrink-0" style="color: var(--teal);">+27.4%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="flex items-center gap-6 mt-4 text-xs" style="color: var(--muted);">
+          <div class="flex items-center gap-2">
+            <span class="inline-block w-3 h-2 rounded-sm" style="background: var(--teal);"></span>
+            Pod H (AC support)
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="inline-block w-3 h-2 rounded-sm" style="background: var(--slate);"></span>
+            Pod A/C (no AC)
+          </div>
+        </div>
+      </div>
+
+      <!-- Detail cards grid -->
+      <div class="grid grid-cols-2 gap-4 mb-4">
+
+        <!-- Show-to-Close -->
+        <div class="card p-5">
+          <div class="label-small mb-3 tip-trigger">Show-to-Close
+            <div class="tip-bubble">Closes &divide; Connected calls. ACs ensure the NTA is complete before the call, get the spouse on the line, share testimonials, and edify the HA &mdash; so the prospect arrives warmed up and ready.</div>
+          </div>
+          <div class="flex items-baseline gap-3">
+            <span class="hero-num text-3xl" style="color: var(--navy);">21.9%</span>
+            <div>
+              <div class="text-sm font-semibold" style="color: var(--teal);">+3.2pp</div>
+              <div class="text-xs" style="color: var(--muted);">(+16.9%)</div>
+            </div>
+          </div>
+          <div class="text-xs mt-2" style="color: var(--muted);">Baseline: 18.8%</div>
+        </div>
+
+        <!-- Rev/HA -->
+        <div class="card p-5">
+          <div class="label-small mb-3 tip-trigger tip-right">Rev / HA
+            <div class="tip-bubble">Total revenue &divide; number of HAs. The ultimate productivity metric &mdash; how many dollars each rep generates per week.</div>
+          </div>
+          <div class="flex items-baseline gap-3">
+            <span class="hero-num text-3xl" style="color: var(--navy);">$29,986</span>
+            <div>
+              <div class="text-sm font-semibold" style="color: var(--teal);">+$7,146</div>
+              <div class="text-xs" style="color: var(--muted);">(+31.3%)</div>
+            </div>
+          </div>
+          <div class="text-xs mt-2" style="color: var(--muted);">Baseline: $22,840</div>
+        </div>
+
+        <!-- Bookings Rate -->
+        <div class="card p-5">
+          <div class="label-small mb-3 tip-trigger">Bookings Rate
+            <div class="tip-bubble">Bookings &divide; Available Slots. Above 100% means more demand than capacity. ACs help by rescheduling cancellations back into open slots, keeping utilization high.</div>
+          </div>
+          <div class="flex items-baseline gap-3">
+            <span class="hero-num text-3xl" style="color: var(--navy);">94.7%</span>
+            <div>
+              <div class="text-sm font-semibold" style="color: var(--teal);">+3.9pp</div>
+              <div class="text-xs" style="color: var(--muted);">(+4.3%)</div>
+            </div>
+          </div>
+          <div class="text-xs mt-2" style="color: var(--muted);">Baseline: 90.8%</div>
+        </div>
+
+        <!-- Closes/HA -->
+        <div class="card p-5">
+          <div class="label-small mb-3 tip-trigger tip-right">Closes / HA
+            <div class="tip-bubble">Total closes &divide; number of HAs. The net result of better show rates: if more people show up prepared, each HA closes more deals per week.</div>
+          </div>
+          <div class="flex items-baseline gap-3">
+            <span class="hero-num text-3xl" style="color: var(--navy);">2.19</span>
+            <div>
+              <div class="text-sm font-semibold" style="color: var(--teal);">+0.47</div>
+              <div class="text-xs" style="color: var(--muted);">(+27.4%)</div>
+            </div>
+          </div>
+          <div class="text-xs mt-2" style="color: var(--muted);">Baseline: 1.72</div>
+        </div>
+      </div>
+
+      <!-- Revenue Quality Checks -->
+      <div class="card-warm p-5">
+        <div class="label-small mb-4">Revenue Quality Checks</div>
+        <div class="grid grid-cols-3 gap-6">
+          <div>
+            <div class="text-xs mb-1 tip-trigger" style="color: var(--muted);">Rev/Slot
+              <span class="tip-bubble">Revenue &divide; Available Slots. The ultimate efficiency metric: how well are we turning available capacity into dollars?</span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span class="hero-num text-2xl" style="color: var(--navy);">$1,483</span>
+              <span class="text-xs font-semibold" style="color: var(--teal);">+$174</span>
+              <span class="text-xs" style="color: var(--muted);">(+13.3%)</span>
+            </div>
+            <div class="text-xs" style="color: var(--muted);">Baseline: $1,309</div>
+          </div>
+          <div>
+            <div class="text-xs mb-1 tip-trigger" style="color: var(--muted);">Rev/Show
+              <span class="tip-bubble">Revenue &divide; Connected calls. Shows the dollar productivity of each consultation &mdash; higher means either better close rates or higher deal sizes.</span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span class="hero-num text-2xl" style="color: var(--navy);">$3,005</span>
+              <span class="text-xs font-semibold" style="color: var(--teal);">+$511</span>
+              <span class="text-xs" style="color: var(--muted);">(+20.5%)</span>
+            </div>
+            <div class="text-xs" style="color: var(--muted);">Baseline: $2,494</div>
+          </div>
+          <div>
+            <div class="text-xs mb-1 tip-trigger tip-right" style="color: var(--muted);">Avg Deal Size
+              <span class="tip-bubble">Revenue &divide; Closes. Tracks whether reps are selling the 5-month ($8,971) vs 12-month ($14,620) Pompa Program. Higher = more 12-month enrollments.</span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span class="hero-num text-2xl" style="color: var(--navy);">$13,706</span>
+              <span class="text-xs font-semibold" style="color: var(--teal);">+$428</span>
+              <span class="text-xs" style="color: var(--muted);">(+3.2%)</span>
+            </div>
+            <div class="text-xs" style="color: var(--muted);">Baseline: $13,278</div>
+          </div>
+        </div>
+      </div>
+      </div><!-- /collapse-body -->
+
+    </section>
+
+    <!-- PHASE 3: FULL ROLLOUT PROJECTION -->
+    <section class="mb-12">
+      <div class="navy-card p-10 relative overflow-hidden">
+        <div class="absolute -right-20 -top-20 serif text-[300px] italic opacity-5" style="color: var(--gold);">3</div>
+
+        <div class="relative">
+          <div class="section-eyebrow mb-2" style="color: var(--gold);">Phase 3 &mdash; Full Team Projection</div>
+          <div class="collapse-toggle" onclick="toggleSection('section-phase3')">
+            <span class="collapse-arrow" id="arrow-section-phase3" style="color: var(--gold-soft);">&#9660;</span>
+            <h2 class="serif text-4xl text-white mb-1">What if we scale this to all 78 HAs?</h2>
+          </div>
+          <div id="section-phase3" class="collapse-body">
+          <p class="text-xs mb-8 mt-2" style="color: rgba(255,255,255,0.5);">
+            YTD actuals (137 days) vs estimated with full AC team deployment &middot; 39 callers + 10 texters
+          </p>
+
+          <!-- BOOKINGS -->
+          <div class="grid grid-cols-12 gap-6 mb-6">
+            <div class="col-span-5">
+              <div class="label-small mb-2" style="color: rgba(255,255,255,0.5);">YTD #s</div>
+            </div>
+            <div class="col-span-2 text-center">
+            </div>
+            <div class="col-span-5 text-right">
+              <div class="label-small mb-2" style="color: var(--gold-soft);">Estimated</div>
+            </div>
+          </div>
+
+          <div class="rounded p-6 mb-6" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);">
+            <div class="label-small mb-4 tip-trigger" style="color: var(--gold-soft);">Total Bookings
+              <div class="tip-bubble">Total booked consultations across all HAs. ACs increase bookings by 21.33% through proactive outreach, rescheduling saves, and better lead follow-up.</div>
+            </div>
+            <div class="grid grid-cols-12 gap-6 items-baseline">
+              <div class="col-span-5">
+                <div class="hero-num text-4xl text-white">22,035</div>
+              </div>
+              <div class="col-span-2 text-center">
+                <div class="text-xs" style="color: var(--gold);">Increase by 21.33%&ensp;&rarr;</div>
+              </div>
+              <div class="col-span-5 text-right">
+                <div class="hero-num text-4xl" style="color: var(--gold);">26,734</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ATTENDED vs NOT ATTENDED -->
+          <div class="rounded p-6 mb-6" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);">
+            <div class="grid grid-cols-12 gap-6 items-baseline mb-5">
+              <div class="col-span-5">
+                <div class="label-small mb-2 tip-trigger" style="color: var(--gold-soft);">Attended / Sat
+                  <div class="tip-bubble">Prospects who actually showed up for their consultation. ACs confirm appointments, send reminders, and warm up prospects &mdash; directly driving attendance up from 57.35% to an estimated 64.95%.</div>
+                </div>
+                <div class="flex items-baseline gap-3">
+                  <span class="hero-num text-3xl text-white">57.35%</span>
+                  <span class="mono text-sm" style="color: rgba(255,255,255,0.4);">12,637</span>
+                </div>
+              </div>
+              <div class="col-span-2 text-center">
+                <span class="text-xs" style="color: var(--teal-soft);">&rarr;</span>
+              </div>
+              <div class="col-span-5 text-right">
+                <div class="flex items-baseline gap-3 justify-end">
+                  <span class="mono text-sm" style="color: rgba(255,255,255,0.4);">17,363</span>
+                  <span class="hero-num text-3xl" style="color: var(--teal-soft);">64.95%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="divider-rule mb-5" style="background: linear-gradient(to right, rgba(255,255,255,0.08), rgba(255,255,255,0.08) 60%, transparent);"></div>
+
+            <!-- Breakdown rows -->
+            <div class="space-y-3">
+              <div class="grid grid-cols-12 gap-4 items-center">
+                <div class="col-span-5">
+                  <div class="flex items-baseline justify-between">
+                    <span class="text-xs tip-trigger" style="color: rgba(255,255,255,0.7);">Canceled Consult (Sales)
+                      <span class="tip-bubble">Prospects who actively cancel their consultation. ACs intercept cancellation requests, address concerns, and reschedule instead of letting the appointment die.</span>
+                    </span>
+                    <span class="mono text-xs" style="color: rgba(255,255,255,0.5);">16.16% &middot; 3,560</span>
+                  </div>
+                </div>
+                <div class="col-span-2 text-center">
+                  <span class="text-xs" style="color: var(--gold);">50% Reduction</span>
+                </div>
+                <div class="col-span-5 text-right">
+                  <span class="mono text-xs" style="color: rgba(255,255,255,0.5);">8.08% &middot; 2,160</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-12 gap-4 items-center">
+                <div class="col-span-5">
+                  <div class="flex items-baseline justify-between">
+                    <span class="text-xs tip-trigger" style="color: rgba(255,255,255,0.7);">Refund Consult (Sales)
+                      <span class="tip-bubble">Prospects who request a refund before their consultation. ACs re-engage these prospects, answer questions, and save appointments that would otherwise be lost.</span>
+                    </span>
+                    <span class="mono text-xs" style="color: rgba(255,255,255,0.5);">5.31% &middot; 1,171</span>
+                  </div>
+                </div>
+                <div class="col-span-2 text-center">
+                  <span class="text-xs" style="color: var(--gold);">50% Reduction</span>
+                </div>
+                <div class="col-span-5 text-right">
+                  <span class="mono text-xs" style="color: rgba(255,255,255,0.5);">2.66% &middot; 710</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-12 gap-4 items-center">
+                <div class="col-span-5">
+                  <div class="flex items-baseline justify-between">
+                    <span class="text-xs tip-trigger" style="color: rgba(255,255,255,0.7);">No Show (Sales)
+                      <span class="tip-bubble">Prospects who booked but never showed up and didn&rsquo;t cancel or reschedule. ACs call ahead to confirm &mdash; each saved no-show is a potential close.</span>
+                    </span>
+                    <span class="mono text-xs" style="color: rgba(255,255,255,0.5);">8.44% &middot; 1,860</span>
+                  </div>
+                </div>
+                <div class="col-span-2 text-center">
+                  <span class="text-xs" style="color: var(--gold);">50% Reduction</span>
+                </div>
+                <div class="col-span-5 text-right">
+                  <span class="mono text-xs" style="color: rgba(255,255,255,0.5);">4.22% &middot; 1,128</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-12 gap-4 items-center">
+                <div class="col-span-5">
+                  <div class="flex items-baseline justify-between">
+                    <span class="text-xs tip-trigger" style="color: rgba(255,255,255,0.7);">HA - Needs Rescheduled (Sales)
+                      <span class="tip-bubble">Appointments flagged by the HA as needing to be rescheduled. ACs handle the outreach and rebooking so HAs can focus on selling.</span>
+                    </span>
+                    <span class="mono text-xs" style="color: rgba(255,255,255,0.5);">12.74% &middot; 2,807</span>
+                  </div>
+                </div>
+                <div class="col-span-2 text-center">
+                  <span class="text-xs" style="color: var(--gold);">50% Reduction</span>
+                </div>
+                <div class="col-span-5 text-right">
+                  <span class="mono text-xs" style="color: rgba(255,255,255,0.5);">6.37% &middot; 1,703</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-12 gap-4 items-center pt-2 border-t" style="border-color: rgba(255,255,255,0.08);">
+                <div class="col-span-5">
+                  <div class="flex items-baseline justify-between">
+                    <span class="text-xs font-semibold" style="color: var(--red);">NOT ATTENDED</span>
+                    <span class="mono text-xs font-semibold" style="color: rgba(255,255,255,0.6);">42.65% &middot; 9,398</span>
+                  </div>
+                </div>
+                <div class="col-span-2 text-center">
+                </div>
+                <div class="col-span-5 text-right">
+                  <span class="mono text-xs font-semibold" style="color: rgba(255,255,255,0.6);">21.33% &middot; 5,701</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TOTAL CLOSES -->
+          <div class="rounded p-6 mb-6" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);">
+            <div class="label-small mb-4 tip-trigger" style="color: var(--gold-soft);">Total Closes
+              <div class="tip-bubble">Closes &divide; total bookings. With ACs doing pre-call prep (NTA completion, spouse on the line, testimonials), prospects arrive warmer and close at a higher rate.</div>
+            </div>
+            <div class="grid grid-cols-12 gap-6 items-baseline">
+              <div class="col-span-5">
+                <div class="flex items-baseline gap-3">
+                  <span class="hero-num text-3xl text-white">10.73%</span>
+                  <span class="mono text-sm" style="color: rgba(255,255,255,0.4);">2,364</span>
+                </div>
+              </div>
+              <div class="col-span-2 text-center">
+                <div class="text-xs" style="color: var(--gold);">Increase by 3%&ensp;&rarr;</div>
+              </div>
+              <div class="col-span-5 text-right">
+                <div class="flex items-baseline gap-3 justify-end">
+                  <span class="mono text-sm" style="color: rgba(255,255,255,0.4);">3,670</span>
+                  <span class="hero-num text-3xl" style="color: var(--gold);">13.73%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- REVENUE -->
+          <div class="rounded p-6 mb-6" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);">
+            <div class="grid grid-cols-12 gap-6 mb-5">
+              <div class="col-span-6">
+                <div class="label-small mb-3 tip-trigger" style="color: var(--gold-soft);">Full Team Revenue
+                  <div class="tip-bubble">Total program enrollment revenue across all HAs for the first 137 days of the year. Based on closed-won deals from HubSpot/SamCart.</div>
+                </div>
+                <div class="hero-num text-4xl text-white">$31,334,138</div>
+              </div>
+              <div class="col-span-6 text-right">
+                <div class="label-small mb-3 tip-trigger tip-right" style="color: var(--gold-soft);">Full Team Revenue Projection
+                  <div class="tip-bubble">What YTD revenue would look like with full AC team support: 21.33% more bookings, 50% fewer no-shows/cancellations, and a 3pp higher close rate across all 78 HAs.</div>
+                </div>
+                <div class="hero-num text-4xl" style="color: var(--gold);">$48,646,738</div>
+              </div>
+            </div>
+
+            <div class="divider-rule mb-5" style="background: linear-gradient(to right, rgba(255,255,255,0.08), rgba(255,255,255,0.08) 60%, transparent);"></div>
+
+            <div class="grid grid-cols-2 gap-6 mb-5">
+              <div class="space-y-3">
+                <div class="flex items-baseline justify-between">
+                  <span class="text-xs tip-trigger" style="color: rgba(255,255,255,0.7);">Dollar Per Attended
+                    <span class="tip-bubble">Revenue generated per attended consultation. Shows the dollar productivity of each consultation &mdash; higher means either better close rates or higher deal sizes.</span>
+                  </span>
+                  <span class="mono text-sm text-white">$2,479.56</span>
+                </div>
+                <div class="flex items-baseline justify-between">
+                  <span class="text-xs tip-trigger" style="color: rgba(255,255,255,0.7);">Dollar Per Close
+                    <span class="tip-bubble">Average deal value per closed sale. Tracks whether reps are selling the 5-month ($8,971) vs 12-month ($14,620) Pompa Program.</span>
+                  </span>
+                  <span class="mono text-sm text-white">$13,255</span>
+                </div>
+                <div class="flex items-baseline justify-between">
+                  <span class="text-xs tip-trigger" style="color: rgba(255,255,255,0.7);">Rev Per Day
+                    <span class="tip-bubble">Total daily revenue run rate across all HAs. Used to annualize and project full-year revenue.</span>
+                  </span>
+                  <span class="mono text-sm text-white">$228,716</span>
+                </div>
+              </div>
+              <div class="space-y-3">
+                <div class="flex items-baseline justify-between">
+                  <span class="text-xs" style="color: rgba(255,255,255,0.7);">% Increase in Rev</span>
+                  <span class="mono text-sm" style="color: var(--gold);">55.25%</span>
+                </div>
+                <div class="flex items-baseline justify-between">
+                  <span class="text-xs tip-trigger" style="color: rgba(255,255,255,0.7);">Increased Revenue in 137 Days
+                    <span class="tip-bubble">The additional revenue the AC team would generate over 137 days: projected revenue minus actual YTD. This is the incremental lift from AC support alone.</span>
+                  </span>
+                  <span class="mono text-sm" style="color: var(--gold);">$17,312,600</span>
+                </div>
+                <div class="flex items-baseline justify-between">
+                  <span class="text-xs" style="color: rgba(255,255,255,0.7);">Rev Per Day Projection</span>
+                  <span class="mono text-sm" style="color: var(--gold);">$355,086</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- AC Team Cost -->
+            <div class="rounded p-4" style="background: rgba(200,150,46,0.1); border: 1px solid rgba(200,150,46,0.2);">
+              <div class="flex items-baseline justify-between">
+                <span class="text-xs font-semibold tip-trigger" style="color: var(--gold-soft);">Cost of 39 Callers &amp; 10 Texters AC Team for 78 HAs
+                  <span class="tip-bubble">Fully loaded cost for the complete AC team deployment. Based on 137 days of operation. This is the investment required to achieve the projected revenue lift.</span>
+                </span>
+                <span class="mono text-sm font-semibold" style="color: var(--gold);">$1,242,693</span>
+              </div>
+              <div class="text-xs mt-1 text-right" style="color: rgba(255,255,255,0.4);">(based on 137 Days)</div>
+            </div>
+          </div>
+
+          <!-- ONE YEAR PROJECTION -->
+          <div class="pt-6 border-t" style="border-color: rgba(255,255,255,0.1);">
+            <div class="grid grid-cols-12 gap-6 mb-4">
+              <div class="col-span-5">
+                <div class="label-small mb-2" style="color: rgba(255,255,255,0.5);">One Year Current System</div>
+              </div>
+              <div class="col-span-2"></div>
+              <div class="col-span-5 text-right">
+                <div class="label-small mb-2" style="color: var(--gold-soft);">One Year New System</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-12 gap-6 items-end">
+              <div class="col-span-5">
+                <div class="text-xs mb-1 tip-trigger" style="color: rgba(255,255,255,0.6);">Revenue
+                  <span class="tip-bubble">Annualized revenue at the current daily run rate ($228,716/day &times; 365). This is what the team generates without AC support.</span>
+                </div>
+                <div class="hero-num text-4xl text-white">$83,481,463</div>
+              </div>
+              <div class="col-span-2 text-center">
+                <span class="text-xs" style="color: var(--gold);">&rarr;</span>
+              </div>
+              <div class="col-span-5 text-right">
+                <div class="text-xs mb-1 tip-trigger tip-right" style="color: rgba(255,255,255,0.6);">Revenue
+                  <span class="tip-bubble">Annualized revenue at the projected daily run rate ($355,086/day &times; 365). Assumes full AC team deployment across all 78 HAs with the improvements shown above.</span>
+                </div>
+                <div class="hero-num text-4xl" style="color: var(--gold);">$129,606,274</div>
+              </div>
+            </div>
+
+            <div class="mt-4 flex items-baseline justify-end gap-6">
+              <span class="text-xs tip-trigger tip-right" style="color: rgba(255,255,255,0.6);">Cost of Team
+                <span class="tip-bubble">Fully loaded annual cost for 39 callers + 10 texters supporting all 78 HAs. Annualized from the 137-day cost of $1,242,693.</span>
+              </span>
+              <span class="mono text-sm text-white">$3,310,825</span>
+            </div>
+
+            <div class="mt-4 flex justify-end">
+              <span class="pill" style="background: rgba(200,150,46,0.2); color: var(--gold-soft); font-size: 13px; padding: 5px 14px;">Net Annual Lift: +$42,814,986</span>
+            </div>
+          </div>
+
+          </div><!-- /collapse-body -->
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="pt-8 border-t" style="border-color: var(--beige);">
+      <div class="flex justify-between items-end text-xs" style="color: var(--muted);">
+        <div>
+          <div class="serif italic text-sm mb-1" style="color: var(--navy);">Pompa Program &middot; Sales Operations</div>
+          <div>Prepared by Joelle Rodenburgh &middot; Director, Lead Conversion Operations</div>
+        </div>
+        <div class="text-right">
+          <div>Pilot data: Pod Metrics dashboard &middot; Phase 3 projections: AC Phases model</div>
+          <div>Pilot: May 4&ndash;17, 2026 &middot; Baseline: Jan 1&ndash;Mar 31, 2026 &middot; YTD: 137 days</div>
+        </div>
+      </div>
+    </footer>
+
+  </main>
+</div>
+
+<script>
+function toggleSection(id) {
+  const body = document.getElementById(id);
+  const arrow = document.getElementById('arrow-' + id);
+  if (body && arrow) {
+    body.classList.toggle('collapsed');
+    arrow.classList.toggle('collapsed');
+  }
+}
+</script>
+</body>
+</html>
